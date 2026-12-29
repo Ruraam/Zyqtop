@@ -12,29 +12,32 @@ ZYQTOP reads Linux `/proc` and prints a one-shot snapshot of CPU counters, memor
 
 ## Install
 
-Clone the repository and run:
+Clone the repository and run the installer:
 
 ```sh
 git clone https://github.com/Ruraam/Zyqtop.git
 cd Zyqtop
-sudo ./install.sh
+./install.sh
 ```
 
-The installer places the command in `/usr/local/bin/zyqtop` and the Zyq program in `/usr/local/lib/zyqtop/`. Make sure the Zyq CLI is installed and available in `PATH` first.
+By default, both `zyq` and `zyqtop` are installed in `$HOME/.local/bin`.
+If Zyq is not already available, the installer downloads the official Linux
+binary from [Ruraam/Zyq](https://github.com/Ruraam/Zyq), verifies its SHA-256
+checksum, and installs it before installing ZYQTOP. The installer configures
+Bash, Zsh, or Fish startup files so the user-local bin directory is added to
+`PATH`; open a new terminal after installation.
 
-For a custom prefix:
+For a system-wide installation:
 
 ```sh
-sudo PREFIX=/opt/zyqtop ./install.sh
+sudo PREFIX=/usr/local ./install.sh
 ```
 
-If you prefer a user-local install, use a prefix in your home directory, for example:
+For another absolute prefix:
 
 ```sh
-PREFIX="$HOME/.local" ./install.sh
+PREFIX=/opt/zyqtop ./install.sh
 ```
-
-Ensure `$HOME/.local/bin` is in your `PATH`.
 
 ## Run
 

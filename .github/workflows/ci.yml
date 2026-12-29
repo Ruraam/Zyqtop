@@ -54,3 +54,12 @@ jobs:
       - name: Live Linux snapshot through installed launcher
         run: |
           "$RUNNER_TEMP/zyqtop-stage/usr/local/bin/zyqtop" --sort mem --limit 20
+      - name: Fresh user install also installs Zyq and configures PATH
+        run: |
+          home="$RUNNER_TEMP/zyqtop-user-home"
+          mkdir -p "$home"
+          HOME="$home" SHELL=/bin/bash PATH="/usr/bin:/bin" PREFIX="$home/.local" ./install.sh
+          test -x "$home/.local/bin/zyq"
+          test -x "$home/.local/bin/zyqtop"
+          grep -F "zyq PATH" "$home/.profile"
+          "$home/.local/bin/zyqtop" --self-test | grep -Fx "STAT_PARSE_OK"
