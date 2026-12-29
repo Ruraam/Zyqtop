@@ -1,0 +1,42 @@
+name: ZYQTOP CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        toolchain: ["1.85.1", "stable"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout Zyq runtime
+        uses: actions/checkout@v4
+        with:
+          repository: Ruraam/Zyq
+          ref: 8d886ac91abed432ec60e7ceac68b33cee0ec9f5
+          path: zyq
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install "${{ matrix.toolchain }}" --profile minimal --component rustfmt,clippy
+          rustup default "${{ matrix.toolchain }}"
+      - name: Build Zyq CLI
+        run: cargo build --manifest-path zyq/Cargo.toml --release
+      - name: Parser fixture
+        run: |
+          output="$(zyq/target/release/zyq --allow fs.read,args src/zyqtop.zyq --self-test)"
+          printf '%s\\n' "$output"
+          printf '%s\\n' "$output" | grep -Fx "STAT_PARSE_OK"
+      - name: Capability denial
+        run: |
+          if output="$(zyq/target/release/zyq src/zyqtop.zyq --self-test 2>&1)"; then
+            echo "ERROR: ZYQTOP unexpectedly ran without explicit capabilities"
+            exit 1
+          fi
+          printf '%s\\n' "$output"
+          printf '%s\\n' "$output" | grep -F "E_CAPABILITY"
+      - name: Live Linux snapshot
+        run: |
+          zyq/target/release/zyq --allow fs.read,args src/zyqtop.zyq --sort mem --limit 20
