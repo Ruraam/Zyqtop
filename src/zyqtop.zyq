@@ -1,6 +1,6 @@
 # zyq: --allow fs.read,args
-# ZYQTOP — Linux /proc snapshot. Plain text by design: no ANSI or terminal probing.
-# CPU values are cumulative since boot; process CPU is utime+stime jiffies.
+# ZYQTOP — dashboard snapshot for Linux /proc.
+# CPU values remain explicitly cumulative; no fake live refresh or busy wait.
 
 parse_stat(line)={
     parts=split(line,")")
@@ -56,6 +56,7 @@ sort_mode="mem"
 limit=20
 help=false
 self_test=false
+plain=false
 invalid=false
 i=0
 while i<len(argv) {
@@ -64,6 +65,8 @@ while i<len(argv) {
         help=true
     } else if arg=="--self-test" {
         self_test=true
+    } else if arg=="--plain" {
+        plain=true
     } else if arg=="--sort" {
         if i+1<len(argv) {
             sort_mode=argv[i+1]
@@ -90,12 +93,12 @@ while i<len(argv) {
 }
 
 if help {
-    > "ZYQTOP — snapshot Linux /proc en Zyq"
-    > "Usage: zyq --allow fs.read,args src/zyqtop.zyq [--sort pid|mem|cpu] [--limit N]"
-    > "Tri par défaut: mem décroissante. CPU processus = utime+stime cumulé (jiffies)."
-    > "CPU global = activité cumulée depuis le boot, pas un taux instantané."
-    > "Affichage texte brut volontaire: aucune couleur ANSI ni détection du terminal."
-    > "Aucune écriture, aucun signal, aucun processus externe."
+    > "ZYQTOP — moniteur système Linux écrit en Zyq"
+    > "Usage: zyqtop [--sort pid|mem|cpu] [--limit N] [--plain]"
+    > "Dashboard instantané (un relevé). CPU global depuis boot; CPU processus en ticks cumulés."
+    > "--plain  Affichage tabulaire compact sans panneaux Unicode."
+    > "Aucun rafraîchissement artificiel: le runtime Zyq ne fournit pas encore sleep/TTY brut."
+    > "Lecture seule: aucun signal, aucune écriture, aucun processus externe."
 } else if self_test {
     fixture="4242 (worker (pool) alpha) R 1 2 3 0 0 0 0 0 0 0 12345 678 0 0 0 0 0 0 0 0 0"
     parsed=parse_stat(fixture)
@@ -199,16 +202,49 @@ if help {
     }
     visible=take(limit,procs)
 
-    > "ZYQTOP — snapshot Linux /proc"
-    > join(["CPU global: ",str(cpu_pct),"% busy depuis boot (compteurs cumulés)"],"")
-    > join(["CPU ticks: total=",str(cpu_total)," busy=",str(cpu_busy)," idle=",str(cpu_idle)," iowait=",str(cpu_iowait)],"")
-    > join(["Mémoire MiB: total=",str(round(mem_total/1024))," disponible=",str(round(mem_available/1024))," libre=",str(round(mem_free/1024))],"")
-    > join(["Swap MiB: total=",str(round(swap_total/1024))," libre=",str(round(swap_free/1024))],"")
-    > join(["Load average: ",load1," / ",load5," / ",load15," ; tâches running/total=",tasks],"")
-    > join(["Processus: PID numériques=",str(pid_candidates)," lus=",str(pids_read)," omis/incomplets/disparus=",str(pids_omitted)],"")
-    > join(["Tri: ",sort_mode," ; affichés=",str(len(visible))," / ",str(pids_read)],"")
-    > "PID\tNAME\tSTATE\tCPU_TICKS_CUMULATED\tRSS_KB"
-    proc: visible {
-        > join([str(proc[0]),"\t",proc[1],"\t",proc[2],"\t",str(proc[3]),"\t",str(proc[4])],"")
+    mem_used=mem_total-mem_available
+    mem_pct=0
+    if mem_total>0 { mem_pct=round(100.0*mem_used/mem_total) }
+    swap_used=swap_total-swap_free
+    swap_pct=0
+    if swap_total>0 { swap_pct=round(100.0*swap_used/swap_total) }
+    mem_bar=join([repeat("█",round(clamp(mem_pct,0,100)/10)),repeat("░",10-round(clamp(mem_pct,0,100)/10))],"")
+    swap_bar=join([repeat("█",round(clamp(swap_pct,0,100)/10)),repeat("░",10-round(clamp(swap_pct,0,100)/10))],"")
+    cpu_bar=join([repeat("█",round(clamp(cpu_pct,0,100)/10)),repeat("░",10-round(clamp(cpu_pct,0,100)/10))],"")
+
+    if plain {
+        > "ZYQTOP — snapshot Linux /proc"
+        > join(["CPU global: ",str(cpu_pct),"% busy depuis boot (compteurs cumulés)"],"")
+        > join(["CPU ticks: total=",str(cpu_total)," busy=",str(cpu_busy)," idle=",str(cpu_idle)," iowait=",str(cpu_iowait)],"")
+        > join(["Mémoire MiB: total=",str(round(mem_total/1024))," disponible=",str(round(mem_available/1024))," libre=",str(round(mem_free/1024))],"")
+        > join(["Swap MiB: total=",str(round(swap_total/1024))," libre=",str(round(swap_free/1024))],"")
+        > join(["Load average: ",load1," / ",load5," / ",load15," ; tâches running/total=",tasks],"")
+        > join(["Processus: PID numériques=",str(pid_candidates)," lus=",str(pids_read)," omis/incomplets/disparus=",str(pids_omitted)],"")
+        > join(["Tri: ",sort_mode," ; affichés=",str(len(visible))," / ",str(pids_read)],"")
+        > "PID\tNAME\tSTATE\tCPU_TICKS_CUMULATED\tRSS_KB"
+        proc: visible {
+            > join([str(proc[0]),"\t",proc[1],"\t",proc[2],"\t",str(proc[3]),"\t",str(proc[4])],"")
+        }
+    } else {
+        > "┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓"
+        > "┃                         Z Y Q T O P                          ┃"
+        > "┃                 SYSTEM MONITOR · LINUX / PROC                ┃"
+        > "┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+        > join([" CPU  ",str(cpu_pct),"%  ",cpu_bar,"  (depuis boot)"],"")
+        > join([" RAM  ",str(round(mem_used/1024))," / ",str(round(mem_total/1024))," MiB  ",str(mem_pct),"%  ",mem_bar],"")
+        > join([" SWAP ",str(round(swap_used/1024))," / ",str(round(swap_total/1024))," MiB  ",str(swap_pct),"%  ",swap_bar],"")
+        > join([" LOAD ",load1,"  /  ",load5,"  /  ",load15,"     TASKS ",tasks],"")
+        > join([" CPU TICKS  total ",str(cpu_total),"  busy ",str(cpu_busy),"  idle ",str(cpu_idle),"  iowait ",str(cpu_iowait)],"")
+        > join([" PROCESSES  ",str(pids_read)," read / ",str(pid_candidates)," found  ·  ",str(pids_omitted)," omitted"],"")
+        > join([" SORT ",upper(sort_mode),"  ·  SHOWING ",str(len(visible))," / ",str(pids_read),"  ·  SNAPSHOT"],"")
+        > "┌───────┬──────────────────────────────┬───────┬──────────────┬──────────┐"
+        > "│ PID   │ PROCESS                      │ STATE │ CPU TICKS    │ RSS MiB  │"
+        > "├───────┼──────────────────────────────┼───────┼──────────────┼──────────┤"
+        proc: visible {
+            > join(["│ ",str(proc[0])," │ ",proc[1]," │ ",proc[2]," │ ",str(proc[3])," │ ",str(round(proc[4]/1024))," │"],"")
+        }
+        > "└───────┴──────────────────────────────┴───────┴──────────────┴──────────┘"
+        > " CPU is cumulative since boot; process CPU column is cumulative ticks."
+        > " Use --plain for scripts. Refresh/interactive controls are not yet available."
     }
 }
