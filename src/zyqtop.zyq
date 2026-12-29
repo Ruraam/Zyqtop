@@ -51,6 +51,22 @@ mem_kb(mem_lines,key)={
     found
 }
 
+pad_right(value,width)={
+    s=str(value)
+    if len(s)>width {
+        return join([take(width-1,s),"…"],"")
+    }
+    return join([s,repeat(" ",width-len(s))],"")
+}
+
+pad_left(value,width)={
+    s=str(value)
+    if len(s)>width {
+        return take(width,s)
+    }
+    return join([repeat(" ",width-len(s)),s],"")
+}
+
 argv=args()
 sort_mode="mem"
 limit=20
@@ -216,8 +232,8 @@ if help {
         > "ZYQTOP — snapshot Linux /proc"
         > join(["CPU global: ",str(cpu_pct),"% busy depuis boot (compteurs cumulés)"],"")
         > join(["CPU ticks: total=",str(cpu_total)," busy=",str(cpu_busy)," idle=",str(cpu_idle)," iowait=",str(cpu_iowait)],"")
-        > join(["Mémoire MiB: total=",str(round(mem_total/1024))," disponible=",str(round(mem_available/1024))," libre=",str(round(mem_free/1024))],"")
-        > join(["Swap MiB: total=",str(round(swap_total/1024))," libre=",str(round(swap_free/1024))],"")
+        > join(["Mémoire MiB: total=",str(int(round(mem_total/1024)))," disponible=",str(round(mem_available/1024))," libre=",str(round(mem_free/1024))],"")
+        > join(["Swap MiB: total=",str(int(round(swap_total/1024)))," libre=",str(round(swap_free/1024))],"")
         > join(["Load average: ",load1," / ",load5," / ",load15," ; tâches running/total=",tasks],"")
         > join(["Processus: PID numériques=",str(pid_candidates)," lus=",str(pids_read)," omis/incomplets/disparus=",str(pids_omitted)],"")
         > join(["Tri: ",sort_mode," ; affichés=",str(len(visible))," / ",str(pids_read)],"")
@@ -231,8 +247,8 @@ if help {
         > "┃                 SYSTEM MONITOR · LINUX / PROC                ┃"
         > "┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
         > join([" CPU  ",str(cpu_pct),"%  ",cpu_bar,"  (depuis boot)"],"")
-        > join([" RAM  ",str(round(mem_used/1024))," / ",str(round(mem_total/1024))," MiB  ",str(mem_pct),"%  ",mem_bar],"")
-        > join([" SWAP ",str(round(swap_used/1024))," / ",str(round(swap_total/1024))," MiB  ",str(swap_pct),"%  ",swap_bar],"")
+        > join([" RAM  ",str(int(round(mem_used/1024)))," / ",str(int(round(mem_total/1024)))," MiB  ",str(mem_pct),"%  ",mem_bar],"")
+        > join([" SWAP ",str(int(round(swap_used/1024)))," / ",str(int(round(swap_total/1024)))," MiB  ",str(swap_pct),"%  ",swap_bar],"")
         > join([" LOAD ",load1,"  /  ",load5,"  /  ",load15,"     TASKS ",tasks],"")
         > join([" CPU TICKS  total ",str(cpu_total),"  busy ",str(cpu_busy),"  idle ",str(cpu_idle),"  iowait ",str(cpu_iowait)],"")
         > join([" PROCESSES  ",str(pids_read)," read / ",str(pid_candidates)," found  ·  ",str(pids_omitted)," omitted"],"")
@@ -241,7 +257,7 @@ if help {
         > "│ PID   │ PROCESS                      │ STATE │ CPU TICKS    │ RSS MiB  │"
         > "├───────┼──────────────────────────────┼───────┼──────────────┼──────────┤"
         proc: visible {
-            > join(["│ ",str(proc[0])," │ ",proc[1]," │ ",proc[2]," │ ",str(proc[3])," │ ",str(round(proc[4]/1024))," │"],"")
+            > join(["│ ",pad_left(proc[0],5)," │ ",pad_right(proc[1],28)," │ ",pad_right(proc[2],5)," │ ",pad_left(proc[3],12)," │ ",pad_left(int(round(proc[4]/1024)),8)," │"],"")
         }
         > "└───────┴──────────────────────────────┴───────┴──────────────┴──────────┘"
         > " CPU is cumulative since boot; process CPU column is cumulative ticks."
