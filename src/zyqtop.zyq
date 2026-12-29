@@ -208,9 +208,9 @@ if help {
     swap_used=swap_total-swap_free
     swap_pct=0
     if swap_total>0 { swap_pct=round(100.0*swap_used/swap_total) }
-    mem_bar=join([repeat("█",round(clamp(mem_pct,0,100)/10)),repeat("░",10-round(clamp(mem_pct,0,100)/10))],"")
-    swap_bar=join([repeat("█",round(clamp(swap_pct,0,100)/10)),repeat("░",10-round(clamp(swap_pct,0,100)/10))],"")
-    cpu_bar=join([repeat("█",round(clamp(cpu_pct,0,100)/10)),repeat("░",10-round(clamp(cpu_pct,0,100)/10))],"")
+    mem_bar=join([repeat("█",int(round(clamp(mem_pct,0,100)/10))),repeat("░",10-int(round(clamp(mem_pct,0,100)/10)))],"")
+    swap_bar=join([repeat("█",int(round(clamp(swap_pct,0,100)/10))),repeat("░",10-int(round(clamp(swap_pct,0,100)/10)))],"")
+    cpu_bar=join([repeat("█",int(round(clamp(cpu_pct,0,100)/10))),repeat("░",10-int(round(clamp(cpu_pct,0,100)/10)))],"")
 
     if plain {
         > "ZYQTOP — snapshot Linux /proc"
