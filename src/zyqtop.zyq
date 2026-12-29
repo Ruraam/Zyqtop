@@ -67,6 +67,15 @@ pad_left(value,width)={
     return join([repeat(" ",width-len(s)),s],"")
 }
 
+center(value,width)={
+    s=str(value)
+    if len(s)>=width {
+        return take(width,s)
+    }
+    left=int((width-len(s))/2)
+    return join([repeat(" ",left),s,repeat(" ",width-len(s)-left)],"")
+}
+
 argv=args()
 sort_mode="mem"
 limit=20
@@ -242,10 +251,10 @@ if help {
             > join([str(proc[0]),"\t",proc[1],"\t",proc[2],"\t",str(proc[3]),"\t",str(proc[4])],"")
         }
     } else {
-        > "┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓"
-        > "┃                         Z Y Q T O P                          ┃"
-        > "┃                 SYSTEM MONITOR · LINUX / PROC                ┃"
-        > "┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+        > join(["┏",repeat("━",72),"┓"],"")
+        > join(["┃",center("Z Y Q T O P",72),"┃"],"")
+        > join(["┃",center("SYSTEM MONITOR · LINUX / PROC",72),"┃"],"")
+        > join(["┗",repeat("━",72),"┛"],"")
         > join([" CPU  ",str(cpu_pct),"%  ",cpu_bar,"  (depuis boot)"],"")
         > join([" RAM  ",str(int(round(mem_used/1024)))," / ",str(int(round(mem_total/1024)))," MiB  ",str(mem_pct),"%  ",mem_bar],"")
         > join([" SWAP ",str(int(round(swap_used/1024)))," / ",str(int(round(swap_total/1024)))," MiB  ",str(swap_pct),"%  ",swap_bar],"")
