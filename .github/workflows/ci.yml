@@ -23,20 +23,33 @@ jobs:
           rustup toolchain install "${{ matrix.toolchain }}" --profile minimal --component rustfmt,clippy
           rustup default "${{ matrix.toolchain }}"
       - name: Build Zyq CLI
-        run: cargo build --manifest-path zyq/Cargo.toml --release
-      - name: Parser fixture
         run: |
-          output="$(zyq/target/release/zyq --allow fs.read,args src/zyqtop.zyq --self-test)"
+          cargo build --manifest-path zyq/Cargo.toml --release
+          echo "$PWD/zyq/target/release" >> "$GITHUB_PATH"
+      - name: Validate shell scripts
+        run: |
+          sh -n bin/zyqtop
+          sh -n install.sh
+      - name: Parser fixture through repository launcher
+        run: |
+          output="$(bin/zyqtop --self-test)"
           printf '%s\n' "$output"
           printf '%s\n' "$output" | grep -Fx "STAT_PARSE_OK"
       - name: Capability denial
         run: |
-          if output="$(zyq/target/release/zyq src/zyqtop.zyq --self-test 2>&1)"; then
+          if output="$(zyq src/zyqtop.zyq --self-test 2>&1)"; then
             echo "ERROR: ZYQTOP unexpectedly ran without explicit capabilities"
             exit 1
           fi
           printf '%s\n' "$output"
           printf '%s\n' "$output" | grep -F "E_CAPABILITY"
-      - name: Live Linux snapshot
+      - name: Staged installation smoke test
         run: |
-          zyq/target/release/zyq --allow fs.read,args src/zyqtop.zyq --sort mem --limit 20
+          stage="$RUNNER_TEMP/zyqtop-stage"
+          DESTDIR="$stage" PREFIX=/usr/local ./install.sh
+          output="$("$stage/usr/local/bin/zyqtop" --self-test)"
+          printf '%s\n' "$output"
+          printf '%s\n' "$output" | grep -Fx "STAT_PARSE_OK"
+      - name: Live Linux snapshot through installed launcher
+        run: |
+          "$RUNNER_TEMP/zyqtop-stage/usr/local/bin/zyqtop" --sort mem --limit 20

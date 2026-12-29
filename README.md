@@ -7,15 +7,41 @@ ZYQTOP reads Linux `/proc` and prints a one-shot snapshot of CPU counters, memor
 ## Requirements
 
 - Linux with the `/proc` filesystem mounted.
-- Zyq CLI built from [Ruraam/Zyq](https://github.com/Ruraam/Zyq).
-- Explicit Zyq capabilities: `fs.read` and `args`.
+- Zyq CLI built from [Ruraam/Zyq](https://github.com/Ruraam/Zyq) and available as `zyq` in `PATH`.
+- Explicit Zyq capabilities: `fs.read` and `args` (provided by the ZYQTOP launcher).
+
+## Install
+
+Clone the repository and run:
+
+```sh
+git clone https://github.com/Ruraam/Zyqtop.git
+cd Zyqtop
+sudo ./install.sh
+```
+
+The installer places the command in `/usr/local/bin/zyqtop` and the Zyq program in `/usr/local/lib/zyqtop/`. Make sure the Zyq CLI is installed and available in `PATH` first.
+
+For a custom prefix:
+
+```sh
+sudo PREFIX=/opt/zyqtop ./install.sh
+```
+
+If you prefer a user-local install, use a prefix in your home directory, for example:
+
+```sh
+PREFIX="$HOME/.local" ./install.sh
+```
+
+Ensure `$HOME/.local/bin` is in your `PATH`.
 
 ## Run
 
-From the repository root:
+After installation, run:
 
 ```sh
-zyq --allow fs.read,args src/zyqtop.zyq
+zyqtop
 ```
 
 Options:
@@ -30,9 +56,18 @@ Options:
 Examples:
 
 ```sh
-zyq --allow fs.read,args src/zyqtop.zyq --sort mem --limit 20
-zyq --allow fs.read,args src/zyqtop.zyq --sort cpu --limit 10
-zyq --allow fs.read,args src/zyqtop.zyq --sort pid --limit 50
+zyqtop --sort mem --limit 20
+zyqtop --sort cpu --limit 10
+zyqtop --sort pid --limit 50
+zyqtop --self-test
+```
+
+The launcher resolves the installed Zyq source, checks that the `zyq` CLI is available, and invokes it with the required `fs.read,args` capabilities. It does not embed, replace, or modify the Zyq runtime.
+
+For development without installing, run from the repository root:
+
+```sh
+bin/zyqtop
 ```
 
 ## Metrics and semantics
@@ -47,15 +82,15 @@ zyq --allow fs.read,args src/zyqtop.zyq --sort pid --limit 50
 
 ## Validation
 
-The source includes a deterministic parser fixture:
+The deterministic parser fixture can be run with:
 
 ```sh
-zyq --allow fs.read,args src/zyqtop.zyq --self-test
+zyqtop --self-test
 ```
 
-It should print `STAT_PARSE_OK`. Running without the required capabilities should be refused by Zyq.
+It should print `STAT_PARSE_OK`. The launcher supplies the required capabilities; running the Zyq source directly without them is refused by Zyq.
 
-The GitHub Actions workflow builds the pinned Zyq compiler/runtime and checks the parser fixture, capability denial, and a live Linux snapshot on stable Rust and the Zyq MSRV.
+The GitHub Actions workflow builds the pinned Zyq compiler/runtime and checks the parser fixture, capability denial, launcher, staged installation, and a live Linux snapshot on stable Rust and the Zyq MSRV.
 
 ## Scope and limitations
 

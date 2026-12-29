@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+if [ -f "$SCRIPT_DIR/../src/zyqtop.zyq" ]; then
+    PROGRAM="$SCRIPT_DIR/../src/zyqtop.zyq"
+elif [ -f "$SCRIPT_DIR/../lib/zyqtop/zyqtop.zyq" ]; then
+    PROGRAM="$SCRIPT_DIR/../lib/zyqtop/zyqtop.zyq"
+else
+    echo "zyqtop: source Zyq introuvable." >&2
+    echo "Réinstallez ZYQTOP ou vérifiez l'installation." >&2
+    exit 1
+fi
+
+if ! command -v zyq >/dev/null 2>&1; then
+    echo "zyqtop: le CLI Zyq est introuvable dans le PATH." >&2
+    echo "Installez d'abord Zyq : https://github.com/Ruraam/Zyq" >&2
+    exit 127
+fi
+
+exec zyq --allow fs.read,args "$PROGRAM" "$@"
